@@ -1,0 +1,602 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>NBA Playoff Prediction Dashboard</title>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #1e3c72 0%, #2a5298 100%);
+            color: #333;
+            min-height: 100vh;
+        }
+
+        .header {
+            background: rgba(255, 255, 255, 0.95);
+            padding: 20px 0;
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.1);
+            text-align: center;
+            margin-bottom: 30px;
+        }
+
+        .header h1 {
+            color: #1e3c72;
+            font-size: 2.5rem;
+            margin-bottom: 10px;
+        }
+
+        .header p {
+            color: #666;
+            font-size: 1.1rem;
+        }
+
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+            padding: 0 20px;
+        }
+
+        .dashboard-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(500px, 1fr));
+            gap: 25px;
+            margin-bottom: 30px;
+        }
+
+        .card {
+            background: rgba(255, 255, 255, 0.95);
+            border-radius: 15px;
+            padding: 25px;
+            box-shadow: 0 8px 25px rgba(0, 0, 0, 0.1);
+            backdrop-filter: blur(10px);
+        }
+
+        .card h2 {
+            color: #1e3c72;
+            margin-bottom: 20px;
+            font-size: 1.5rem;
+            border-bottom: 3px solid #f39c12;
+            padding-bottom: 10px;
+        }
+
+        .chart-container {
+            position: relative;
+            height: 400px;
+            margin-bottom: 20px;
+        }
+
+        .table-container {
+            overflow-x: auto;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-bottom: 15px;
+        }
+
+        th, td {
+            padding: 12px;
+            text-align: left;
+            border-bottom: 1px solid #ddd;
+        }
+
+        th {
+            background: #1e3c72;
+            color: white;
+            font-weight: 600;
+        }
+
+        tr:nth-child(even) {
+            background-color: #f8f9fa;
+        }
+
+        tr:hover {
+            background-color: #e3f2fd;
+        }
+
+        .tier-elite {
+            background-color: #4caf50 !important;
+            color: white;
+            font-weight: bold;
+            border-radius: 5px;
+            padding: 5px 10px;
+        }
+
+        .tier-contender {
+            background-color: #ff9800 !important;
+            color: white;
+            font-weight: bold;
+            border-radius: 5px;
+            padding: 5px 10px;
+        }
+
+        .tier-playoff {
+            background-color: #2196f3 !important;
+            color: white;
+            font-weight: bold;
+            border-radius: 5px;
+            padding: 5px 10px;
+        }
+
+        .tier-longshot {
+            background-color: #f44336 !important;
+            color: white;
+            font-weight: bold;
+            border-radius: 5px;
+            padding: 5px 10px;
+        }
+
+        .stats-summary {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+            gap: 15px;
+            margin-bottom: 20px;
+        }
+
+        .stat-item {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 20px;
+            border-radius: 10px;
+            text-align: center;
+        }
+
+        .stat-value {
+            font-size: 2rem;
+            font-weight: bold;
+            margin-bottom: 5px;
+        }
+
+        .stat-label {
+            font-size: 0.9rem;
+            opacity: 0.9;
+        }
+
+        .prediction-card {
+            background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
+            color: white;
+            text-align: center;
+            padding: 30px;
+        }
+
+        .prediction-card h3 {
+            font-size: 1.8rem;
+            margin-bottom: 15px;
+        }
+
+        .prediction-value {
+            font-size: 3rem;
+            font-weight: bold;
+            margin-bottom: 10px;
+        }
+
+        .feature-importance {
+            margin-bottom: 20px;
+        }
+
+        .feature-bar {
+            display: flex;
+            align-items: center;
+            margin-bottom: 10px;
+        }
+
+        .feature-label {
+            width: 200px;
+            font-weight: 500;
+        }
+
+        .feature-progress {
+            flex: 1;
+            height: 20px;
+            background: #e0e0e0;
+            border-radius: 10px;
+            overflow: hidden;
+            margin: 0 10px;
+        }
+
+        .feature-fill {
+            height: 100%;
+            background: linear-gradient(90deg, #4caf50, #45a049);
+            border-radius: 10px;
+            transition: width 0.3s ease;
+        }
+
+        .feature-value {
+            font-weight: bold;
+            min-width: 60px;
+        }
+
+        @media (max-width: 768px) {
+            .dashboard-grid {
+                grid-template-columns: 1fr;
+            }
+            
+            .header h1 {
+                font-size: 2rem;
+            }
+            
+            .stats-summary {
+                grid-template-columns: repeat(2, 1fr);
+            }
+        }
+
+        .injury-impact {
+            background: linear-gradient(135deg, #ff6b6b, #ee5a52);
+            color: white;
+            padding: 20px;
+            border-radius: 10px;
+            margin-bottom: 20px;
+        }
+
+        .injury-impact h4 {
+            margin-bottom: 15px;
+        }
+
+        .series-simulation {
+            background: #f8f9fa;
+            border-left: 4px solid #1e3c72;
+            padding: 20px;
+            margin: 15px 0;
+        }
+
+        .game-result {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 8px 0;
+            border-bottom: 1px solid #eee;
+        }
+
+        .game-result:last-child {
+            border-bottom: none;
+        }
+    </style>
+</head>
+<body>
+    <div class="header">
+        <h1>🏀 NBA Playoff Prediction Dashboard</h1>
+        <p>Machine Learning Analysis of 2024-25 Season Data | Model Accuracy: 71.5%</p>
+    </div>
+
+    <div class="container">
+        <!-- Summary Stats -->
+        <div class="card">
+            <h2>📊 Model Performance Summary</h2>
+            <div class="stats-summary">
+                <div class="stat-item">
+                    <div class="stat-value">71.5%</div>
+                    <div class="stat-label">Test Accuracy</div>
+                </div>
+                <div class="stat-item">
+                    <div class="stat-value">68.9%</div>
+                    <div class="stat-label">CV Accuracy</div>
+                </div>
+                <div class="stat-item">
+                    <div class="stat-value">1000</div>
+                    <div class="stat-label">Training Games</div>
+                </div>
+                <div class="stat-item">
+                    <div class="stat-value">16</div>
+                    <div class="stat-label">Teams Analyzed</div>
+                </div>
+            </div>
+        </div>
+
+        <div class="dashboard-grid">
+            <!-- Championship Predictions -->
+            <div class="card">
+                <h2>🏆 Championship Favorites</h2>
+                <div class="prediction-card">
+                    <h3>Most Likely Champion</h3>
+                    <div class="prediction-value">94.6%</div>
+                    <p>Oklahoma City Thunder</p>
+                </div>
+                <div class="table-container">
+                    <table id="championshipTable">
+                        <thead>
+                            <tr>
+                                <th>Rank</th>
+                                <th>Team</th>
+                                <th>Championship %</th>
+                                <th>Tier</th>
+                            </tr>
+                        </thead>
+                        <tbody></tbody>
+                    </table>
+                </div>
+            </div>
+
+            <!-- Team Statistics Chart -->
+            <div class="card">
+                <h2>📈 Net Rating vs Win Percentage</h2>
+                <div class="chart-container">
+                    <canvas id="teamStatsChart"></canvas>
+                </div>
+            </div>
+
+            <!-- Feature Importance -->
+            <div class="card">
+                <h2>🎯 Model Feature Importance</h2>
+                <div class="feature-importance" id="featureImportance"></div>
+            </div>
+
+            <!-- Team Statistics Table -->
+            <div class="card">
+                <h2>📋 Team Statistics</h2>
+                <div class="table-container">
+                    <table id="teamStatsTable">
+                        <thead>
+                            <tr>
+                                <th>Team</th>
+                                <th>Win %</th>
+                                <th>Net Rating</th>
+                                <th>Off Eff</th>
+                                <th>Def Eff</th>
+                                <th>Pace</th>
+                            </tr>
+                        </thead>
+                        <tbody></tbody>
+                    </table>
+                </div>
+            </div>
+
+            <!-- Injury Impact Analysis -->
+            <div class="card">
+                <h2>🏥 Injury Impact Analysis</h2>
+                <div class="injury-impact">
+                    <h4>Key Findings:</h4>
+                    <ul>
+                        <li>Major injuries (8+ severity): 6-8% win probability decrease</li>
+                        <li>Minor injuries (4-6 severity): 2-4% win probability decrease</li>
+                        <li>Houston & New York most affected by injuries</li>
+                        <li>Oklahoma City healthiest team (severity score: 2)</li>
+                    </ul>
+                </div>
+                <div class="table-container">
+                    <table id="injuryTable">
+                        <thead>
+                            <tr>
+                                <th>Team</th>
+                                <th>Games Missed</th>
+                                <th>Severity Score</th>
+                                <th>Star Availability</th>
+                            </tr>
+                        </thead>
+                        <tbody></tbody>
+                    </table>
+                </div>
+            </div>
+
+            <!-- Series Simulation -->
+            <div class="card">
+                <h2>🎮 Sample Series Simulation</h2>
+                <div class="series-simulation">
+                    <h4>Oklahoma City vs Cleveland - Predicted Series</h4>
+                    <p><strong>Winner:</strong> Oklahoma City (4-0)</p>
+                    <div class="game-result">
+                        <span>Game 1 (@ OKC):</span>
+                        <span><strong>Oklahoma City wins</strong> (70.0% prob)</span>
+                    </div>
+                    <div class="game-result">
+                        <span>Game 2 (@ OKC):</span>
+                        <span><strong>Oklahoma City wins</strong> (64.4% prob)</span>
+                    </div>
+                    <div class="game-result">
+                        <span>Game 3 (@ CLE):</span>
+                        <span><strong>Oklahoma City wins</strong> (64.8% prob)</span>
+                    </div>
+                    <div class="game-result">
+                        <span>Game 4 (@ CLE):</span>
+                        <span><strong>Oklahoma City wins</strong> (63.6% prob)</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // NBA Teams Data
+        const teamsData = [
+            {team: 'Oklahoma City', win_pct: 0.829, net_rating: 12.9, off_eff: 120.4, def_eff: 107.5, pace: 100.0, champ_prob: 0.946, tier: 'Elite'},
+            {team: 'Cleveland', win_pct: 0.780, net_rating: 9.6, off_eff: 121.8, def_eff: 112.2, pace: 99.8, champ_prob: 0.904, tier: 'Elite'},
+            {team: 'Boston', win_pct: 0.744, net_rating: 9.4, off_eff: 120.6, def_eff: 111.2, pace: 95.7, champ_prob: 0.897, tier: 'Elite'},
+            {team: 'Minnesota', win_pct: 0.598, net_rating: 5.1, off_eff: 116.6, def_eff: 111.5, pace: 97.3, champ_prob: 0.759, tier: 'Elite'},
+            {team: 'Memphis', win_pct: 0.585, net_rating: 4.7, off_eff: 117.9, def_eff: 113.2, pace: 103.1, champ_prob: 0.745, tier: 'Elite'},
+            {team: 'LA Clippers', win_pct: 0.610, net_rating: 4.8, off_eff: 115.1, def_eff: 110.3, pace: 97.4, champ_prob: 0.743, tier: 'Elite'},
+            {team: 'New York', win_pct: 0.622, net_rating: 4.2, off_eff: 118.5, def_eff: 114.3, pace: 96.7, champ_prob: 0.739, tier: 'Elite'},
+            {team: 'Houston', win_pct: 0.634, net_rating: 4.6, off_eff: 115.3, def_eff: 110.7, pace: 98.7, champ_prob: 0.739, tier: 'Elite'},
+            {team: 'Denver', win_pct: 0.610, net_rating: 3.8, off_eff: 119.9, def_eff: 116.1, pace: 99.8, champ_prob: 0.727, tier: 'Elite'},
+            {team: 'Golden State', win_pct: 0.585, net_rating: 3.3, off_eff: 115.0, def_eff: 111.7, pace: 98.7, champ_prob: 0.680, tier: 'Elite'},
+            {team: 'Milwaukee', win_pct: 0.585, net_rating: 2.4, off_eff: 115.9, def_eff: 113.5, pace: 99.3, champ_prob: 0.646, tier: 'Contender'},
+            {team: 'Indiana', win_pct: 0.610, net_rating: 2.2, off_eff: 116.5, def_eff: 114.3, pace: 99.9, champ_prob: 0.643, tier: 'Contender'},
+            {team: 'Detroit', win_pct: 0.537, net_rating: 1.9, off_eff: 115.0, def_eff: 113.1, pace: 99.8, champ_prob: 0.611, tier: 'Contender'},
+            {team: 'LA Lakers', win_pct: 0.610, net_rating: 1.2, off_eff: 115.9, def_eff: 114.7, pace: 97.6, champ_prob: 0.597, tier: 'Contender'},
+            {team: 'Orlando', win_pct: 0.500, net_rating: -0.1, off_eff: 109.4, def_eff: 109.5, pace: 96.1, champ_prob: 0.481, tier: 'Playoff Team'},
+            {team: 'Atlanta', win_pct: 0.488, net_rating: -1.1, off_eff: 114.6, def_eff: 115.7, pace: 102.6, champ_prob: 0.457, tier: 'Playoff Team'}
+        ];
+
+        // Injury Data
+        const injuryData = [
+            {team: 'Oklahoma City', games_missed: 5, severity: 2, availability: 1.0},
+            {team: 'Cleveland', games_missed: 12, severity: 4, availability: 1.0},
+            {team: 'Boston', games_missed: 8, severity: 3, availability: 1.0},
+            {team: 'Houston', games_missed: 15, severity: 6, availability: 0.8},
+            {team: 'New York', games_missed: 20, severity: 8, availability: 0.7},
+            {team: 'Denver', games_missed: 10, severity: 4, availability: 0.9}
+        ];
+
+        // Feature Importance Data
+        const featureData = [
+            {feature: 'Net Rating Diff', importance: 0.559},
+            {feature: 'Offensive Efficiency Diff', importance: 0.475},
+            {feature: 'Defensive Efficiency Diff', importance: 0.288},
+            {feature: 'Injury Factor', importance: 0.183},
+            {feature: 'Home Court Advantage', importance: 0.112},
+            {feature: 'Win Percentage Diff', importance: 0.085},
+            {feature: 'Rest Advantage', importance: 0.079},
+            {feature: 'Playoff Experience Diff', importance: 0.047}
+        ];
+
+        // Populate Championship Table
+        function populateChampionshipTable() {
+            const tbody = document.querySelector('#championshipTable tbody');
+            teamsData.slice(0, 10).forEach((team, index) => {
+                const row = tbody.insertRow();
+                row.innerHTML = `
+                    <td>${index + 1}</td>
+                    <td><strong>${team.team}</strong></td>
+                    <td>${(team.champ_prob * 100).toFixed(1)}%</td>
+                    <td><span class="tier-${team.tier.toLowerCase().replace(' ', '')}">${team.tier}</span></td>
+                `;
+            });
+        }
+
+        // Populate Team Stats Table
+        function populateTeamStatsTable() {
+            const tbody = document.querySelector('#teamStatsTable tbody');
+            teamsData.forEach(team => {
+                const row = tbody.insertRow();
+                row.innerHTML = `
+                    <td><strong>${team.team}</strong></td>
+                    <td>${(team.win_pct * 100).toFixed(1)}%</td>
+                    <td>${team.net_rating.toFixed(1)}</td>
+                    <td>${team.off_eff.toFixed(1)}</td>
+                    <td>${team.def_eff.toFixed(1)}</td>
+                    <td>${team.pace.toFixed(1)}</td>
+                `;
+            });
+        }
+
+        // Populate Injury Table
+        function populateInjuryTable() {
+            const tbody = document.querySelector('#injuryTable tbody');
+            injuryData.forEach(injury => {
+                const row = tbody.insertRow();
+                row.innerHTML = `
+                    <td><strong>${injury.team}</strong></td>
+                    <td>${injury.games_missed}</td>
+                    <td>${injury.severity}/10</td>
+                    <td>${(injury.availability * 100).toFixed(0)}%</td>
+                `;
+            });
+        }
+
+        // Create Feature Importance Chart
+        function createFeatureImportance() {
+            const container = document.getElementById('featureImportance');
+            featureData.forEach(item => {
+                const div = document.createElement('div');
+                div.className = 'feature-bar';
+                div.innerHTML = `
+                    <div class="feature-label">${item.feature}</div>
+                    <div class="feature-progress">
+                        <div class="feature-fill" style="width: ${(item.importance * 100).toFixed(1)}%"></div>
+                    </div>
+                    <div class="feature-value">${item.importance.toFixed(3)}</div>
+                `;
+                container.appendChild(div);
+            });
+        }
+
+        // Create Team Stats Scatter Plot
+        function createTeamStatsChart() {
+            const ctx = document.getElementById('teamStatsChart').getContext('2d');
+            
+            const data = {
+                datasets: [{
+                    label: 'Elite Teams',
+                    data: teamsData.filter(t => t.tier === 'Elite').map(t => ({
+                        x: t.net_rating,
+                        y: t.win_pct * 100,
+                        team: t.team
+                    })),
+                    backgroundColor: 'rgba(76, 175, 80, 0.7)',
+                    borderColor: 'rgba(76, 175, 80, 1)',
+                    borderWidth: 2,
+                    pointRadius: 8
+                }, {
+                    label: 'Contenders',
+                    data: teamsData.filter(t => t.tier === 'Contender').map(t => ({
+                        x: t.net_rating,
+                        y: t.win_pct * 100,
+                        team: t.team
+                    })),
+                    backgroundColor: 'rgba(255, 152, 0, 0.7)',
+                    borderColor: 'rgba(255, 152, 0, 1)',
+                    borderWidth: 2,
+                    pointRadius: 6
+                }, {
+                    label: 'Playoff Teams',
+                    data: teamsData.filter(t => t.tier === 'Playoff Team').map(t => ({
+                        x: t.net_rating,
+                        y: t.win_pct * 100,
+                        team: t.team
+                    })),
+                    backgroundColor: 'rgba(33, 150, 243, 0.7)',
+                    borderColor: 'rgba(33, 150, 243, 1)',
+                    borderWidth: 2,
+                    pointRadius: 5
+                }]
+            };
+
+            const config = {
+                type: 'scatter',
+                data: data,
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    scales: {
+                        x: {
+                            display: true,
+                            title: {
+                                display: true,
+                                text: 'Net Rating'
+                            }
+                        },
+                        y: {
+                            display: true,
+                            title: {
+                                display: true,
+                                text: 'Win Percentage (%)'
+                            }
+                        }
+                    },
+                    plugins: {
+                        tooltip: {
+                            callbacks: {
+                                label: function(context) {
+                                    return `${context.raw.team}: Net Rating ${context.raw.x}, Win% ${context.raw.y.toFixed(1)}%`;
+                                }
+                            }
+                        },
+                        legend: {
+                            display: true,
+                            position: 'top'
+                        }
+                    }
+                }
+            };
+
+            new Chart(ctx, config);
+        }
+
+        // Initialize Dashboard
+        document.addEventListener('DOMContentLoaded', function() {
+            populateChampionshipTable();
+            populateTeamStatsTable();
+            populateInjuryTable();
+            createFeatureImportance();
+            createTeamStatsChart();
+        });
+    </script>
+</body>
+</html>
